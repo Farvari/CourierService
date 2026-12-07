@@ -50,7 +50,7 @@ public class Main {
             System.out.println(e.getMessage());
         }
     }
-
+    //
     private static void printInfo(Delivery delivery) {
         System.out.println("ID Доставки  : " + delivery.getId());
         System.out.println("Посылка      : " + delivery.getPkg().getDescription()
