@@ -1,3 +1,5 @@
 /target
 /.idea
 /.mvn
+# локальные конфигурации с секретами не должны попадать в Git
+config/local.properties
