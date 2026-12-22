@@ -28,7 +28,6 @@ public class ApplicationConfig {
         this.secretToken = secretToken;
     }
 
-    /** Загружает конфигурацию: путь берется из -Dapp.config, иначе из APP_CONFIG. */
     public static ApplicationConfig load() {
         String path = System.getProperty("app.config");
         String source = "системное свойство app.config";
@@ -45,7 +44,6 @@ public class ApplicationConfig {
         return loadFrom(path);
     }
 
-    /** Загружает конфигурацию из указанного файла (используется и в тестах). */
     public static ApplicationConfig loadFrom(String path) {
         Path file = Path.of(path);
         if (!Files.exists(file)) {
@@ -69,7 +67,7 @@ public class ApplicationConfig {
         if (!"dev".equals(environment) && !"test".equals(environment)) {
             logger.error("Unsupported environment: {}", environment);
             throw new IllegalStateException(
-                    "Неподдерживаемое окружение: " + environment + " (допустимо: dev, test)");
+                    "Неподдерживаемое окружение: " + environment + " (dev, test)");
         }
 
         int maxOrders;
