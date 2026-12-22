@@ -9,22 +9,6 @@ import java.util.Properties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Загрузка и проверка конфигурации приложения (ЛР №7).
- *
- * Приоритет источника пути к файлу:
- * 1) системное свойство  -Dapp.config=config/dev.properties
- * 2) переменная окружения APP_CONFIG
- *
- * Обязательные параметры:
- *   app.environment          - допустимые значения: dev, test
- *   max.orders.per.courier   - целое число, строго больше 0
- *   delivery.base.cost       - число, строго больше 0
- *
- * Секрет (фиктивный тестовый токен) передаётся через переменную
- * окружения APP_SECRET_TOKEN (в Jenkins - через Credentials),
- * в файлы конфигурации и в код он НЕ записывается.
- */
 public class ApplicationConfig {
     private static final Logger logger = LoggerFactory.getLogger(ApplicationConfig.class);
 
@@ -118,9 +102,9 @@ public class ApplicationConfig {
 
         String secretToken = System.getenv("APP_SECRET_TOKEN");
         if (secretToken == null || secretToken.isBlank()) {
-            logger.info("Secret token is not provided (APP_SECRET_TOKEN is not set)");
+            logger.info("Secret token is not provided");
         } else {
-            logger.info("Secret token is provided (value is not logged)");
+            logger.info("Secret token is provided");
         }
 
         ApplicationConfig config =
@@ -156,12 +140,10 @@ public class ApplicationConfig {
         return baseDeliveryCost;
     }
 
-    /** Фиктивный тестовый секрет из переменной окружения (значение никогда не логируется). */
     public String getSecretToken() {
         return secretToken;
     }
 
-    /** Точка входа для проверки конфигурации из Jenkins (этап Configuration Check). */
     public static void main(String[] args) {
         ApplicationConfig config = load();
         System.out.println("Configuration check passed: environment=" + config.getEnvironment()
