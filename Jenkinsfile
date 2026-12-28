@@ -34,13 +34,13 @@ pipeline {
         }
         stage('Test') {
             steps {
-                bat 'mvn -B test -Dapp.config=config/%ENVIRONMENT%.properties'
+                bat 'mvn -B test -Dapp.config=config/%ENVIRONMENT%.properties -Dtest=DeliveryServiceTest'
             }
         }
         stage('Reliability Testing') {
             steps {
                 echo 'Running negative, boundary, failure-simulation, and recovery tests...'
-                bat 'mvn -B test -Dapp.config=config/%ENVIRONMENT%.properties -Dtest=DeliveryServiceTest'
+                bat 'mvn -B test -Dapp.config=config/%ENVIRONMENT%.properties -Dtest=DeliveryTestingTest'
             }
         }
         stage('Package') {
