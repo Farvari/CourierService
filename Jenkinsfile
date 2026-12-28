@@ -15,8 +15,6 @@ pipeline {
     }
     environment {
         DEPLOY_DIR = 'C:\\JenkinsDeploy\\DeliveryService'
-        DEPLOYMENT_REPLACED = 'false'
-        HAD_PREVIOUS_DEPLOYMENT = 'false'
     }
     stages {
         stage('Checkout') {
@@ -47,6 +45,8 @@ pipeline {
         stage('Deploy') {
             steps {
                 script {
+                    env.DEPLOYMENT_REPLACED = 'false'
+                    env.HAD_PREVIOUS_DEPLOYMENT = 'false'
                     bat '''
                         @echo off
                         if not exist "target\\application.jar" (
@@ -120,6 +120,7 @@ pipeline {
     post {
         failure {
             script {
+                echo "Rollback state: replaced=${env.DEPLOYMENT_REPLACED}, hadPrevious=${env.HAD_PREVIOUS_DEPLOYMENT}"
                 if (env.DEPLOYMENT_REPLACED == 'true') {
                     if (env.HAD_PREVIOUS_DEPLOYMENT == 'true') {
                         def backupExists = bat(
