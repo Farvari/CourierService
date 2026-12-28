@@ -21,24 +21,33 @@ public class DeliveryService {
     private final int maxOrdersPerCourier;
     private final double baseDeliveryCost;
     private final String secretToken;
+    private final NotificationService notificationService;
 
     /** Конструктор без конфигурации - значения по умолчанию (используется существующими тестами). */
     public DeliveryService(DeliveryRepo repo) {
-        this(repo, 3, 5.0, null);
+        this(repo, 3, 5.0, null, new ConsoleNotificationService());
     }
 
     /** Конфигурация передается через конструктор (ЛР №7, Требование 4 Part 2). */
     public DeliveryService(DeliveryRepo repo, ApplicationConfig config) {
         this(repo, config.getMaxOrdersPerCourier(), config.getBaseDeliveryCost(),
-                config.getSecretToken());
+                config.getSecretToken(), new ConsoleNotificationService());
+    }
+
+    public DeliveryService(DeliveryRepo repo, ApplicationConfig config,
+                           NotificationService notificationService) {
+        this(repo, config.getMaxOrdersPerCourier(), config.getBaseDeliveryCost(),
+                config.getSecretToken(), notificationService);
     }
 
     private DeliveryService(DeliveryRepo repo, int maxOrdersPerCourier,
-                            double baseDeliveryCost, String secretToken) {
+                            double baseDeliveryCost, String secretToken,
+                            NotificationService notificationService) {
         this.repo = repo;
         this.maxOrdersPerCourier = maxOrdersPerCourier;
         this.baseDeliveryCost = baseDeliveryCost;
         this.secretToken = secretToken;
+        this.notificationService = notificationService;
         logger.info("DeliveryService configured: maxOrdersPerCourier={}, baseDeliveryCost={}",
                 maxOrdersPerCourier, baseDeliveryCost);
     }
@@ -68,16 +77,45 @@ public class DeliveryService {
     }
 
     public void assignCourier(String deliveryId, Courier courier) {
-        if (StringUtils.isBlank(deliveryId)) {
-            logger.error("Delivery operation failed: delivery ID must not be blank");
-            throw new IllegalArgumentException("Идентификатор доставки не может быть пустым");
+        logger.info("Courier assignment started for delivery ID: {}", deliveryId);
+        metrics.incrementOperations();
+        try {
+            if (StringUtils.isBlank(deliveryId)) {
+                throw new IllegalArgumentException("Идентификатор доставки не может быть пустым");
+            }
+            if (courier == null || StringUtils.isBlank(courier.getId())
+                    || StringUtils.isBlank(courier.getName())) {
+                throw new IllegalArgumentException("Курьер не существует или указан некорректно");
+            }
+            Delivery delivery = getDeliveryOrThrow(deliveryId);
+            if (delivery.getCourier() != null) {
+                throw new IllegalStateException(
+                        "Заказ " + deliveryId + " уже назначен курьеру "
+                                + delivery.getCourier().getName());
+            }
+            checkCourierLimit(courier);
+            delivery.setCourier(courier);
+            delivery.updateStatus(DeliveryStatus.ASSIGNED);
+            repo.save(delivery);
+            metrics.incrementSuccess();
+            logger.info("Courier {} assigned to delivery ID: {}", courier.getName(), deliveryId);
+            sendAssignmentNotification(deliveryId, courier);
+        } catch (RuntimeException e) {
+            metrics.incrementError();
+            logger.warn("Courier assignment failed for delivery ID {}: {}", deliveryId, e.getMessage());
+            throw e;
         }
-        Delivery delivery = getDeliveryOrThrow(deliveryId);
-        checkCourierLimit(courier);
-        delivery.setCourier(courier);
-        delivery.updateStatus(DeliveryStatus.ASSIGNED);
-        repo.save(delivery);
-        logger.info("Courier {} assigned to delivery ID: {}", courier.getName(), deliveryId);
+    }
+
+    private void sendAssignmentNotification(String deliveryId, Courier courier) {
+        try {
+            notificationService.sendNotification(
+                    "Заказ " + deliveryId + " назначен курьеру " + courier.getName());
+        } catch (RuntimeException e) {
+            metrics.incrementNotificationError();
+            logger.error("Notification dependency unavailable for delivery {}: {}",
+                    deliveryId, e.getMessage());
+        }
     }
 
     /** Проверка лимита активных заказов на курьера из внешней конфигурации. */

@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
+import metrics.DeliveryMetrics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,6 +37,7 @@ public class ApplicationConfig {
             source = "переменная окружения APP_CONFIG";
         }
         if (path == null || path.isBlank()) {
+            DeliveryMetrics.getInstance().incrementConfigurationError();
             throw new IllegalStateException(
                     "Путь к конфигурации не задан. Укажите -Dapp.config=config/dev.properties "
                             + "или переменную окружения APP_CONFIG");
@@ -45,6 +47,15 @@ public class ApplicationConfig {
     }
 
     public static ApplicationConfig loadFrom(String path) {
+        try {
+            return loadFromFile(path);
+        } catch (IllegalStateException e) {
+            DeliveryMetrics.getInstance().incrementConfigurationError();
+            throw e;
+        }
+    }
+
+    private static ApplicationConfig loadFromFile(String path) {
         Path file = Path.of(path);
         if (!Files.exists(file)) {
             logger.error("Configuration file not found: {}", path);

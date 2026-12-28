@@ -13,9 +13,11 @@ public final class DeliveryMetrics {
     private static final DeliveryMetrics INSTANCE = new DeliveryMetrics();
 
     private final PrometheusMeterRegistry registry;
-    private final Counter operationsTotal;
     private final Counter operationsSuccess;
     private final Counter operationsError;
+    private final Counter notificationErrors;
+    private final Counter configurationErrors;
+    private final Counter applicationErrors;
 
     // Индивидуальная метрика (вариант 10, служба доставки):
     // количество успешно созданных доставок
@@ -29,14 +31,25 @@ public final class DeliveryMetrics {
             }
         });
 
-        operationsTotal = Counter.builder("application.operations")
-                .description("Общее количество операций приложения")
-                .register(registry);
-        operationsSuccess = Counter.builder("application.operations.success")
+        operationsSuccess = Counter.builder("application.operations")
+                .tag("result", "success")
                 .description("Количество успешно выполненных операций")
                 .register(registry);
-        operationsError = Counter.builder("application.operations.error")
+        operationsError = Counter.builder("application.operations")
+                .tag("result", "error")
                 .description("Количество операций, завершившихся ошибкой")
+                .register(registry);
+        notificationErrors = Counter.builder("application.errors")
+                .tag("reason", "notification")
+                .description("Количество ошибок уведомлений")
+                .register(registry);
+        configurationErrors = Counter.builder("application.errors")
+                .tag("reason", "configuration")
+                .description("Количество ошибок конфигурации")
+                .register(registry);
+        applicationErrors = Counter.builder("application.errors")
+                .tag("reason", "operation")
+                .description("Общее количество ошибок приложения")
                 .register(registry);
         // суффикс "created" зарезервирован в Prometheus, поэтому "creation"
         deliveriesCreated = Counter.builder("delivery.creation.total")
@@ -49,7 +62,7 @@ public final class DeliveryMetrics {
     }
 
     public void incrementOperations() {
-        operationsTotal.increment();
+        // Kept for backward-compatible calls. Operation outcomes are counted below.
     }
 
     public void incrementSuccess() {
@@ -58,6 +71,15 @@ public final class DeliveryMetrics {
 
     public void incrementError() {
         operationsError.increment();
+        applicationErrors.increment();
+    }
+
+    public void incrementNotificationError() {
+        notificationErrors.increment();
+    }
+
+    public void incrementConfigurationError() {
+        configurationErrors.increment();
     }
 
     public void incrementDeliveriesCreated() {
@@ -65,7 +87,7 @@ public final class DeliveryMetrics {
     }
 
     public double getOperationsTotalCount() {
-        return operationsTotal.count();
+        return operationsSuccess.count() + operationsError.count();
     }
 
     public double getOperationsSuccessCount() {

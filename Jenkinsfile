@@ -37,6 +37,12 @@ pipeline {
                 bat 'mvn -B test -Dapp.config=config/%ENVIRONMENT%.properties'
             }
         }
+        stage('Reliability Testing') {
+            steps {
+                echo 'Running negative, boundary, failure-simulation, and recovery tests...'
+                bat 'mvn -B test -Dapp.config=config/%ENVIRONMENT%.properties -Dtest=DeliveryServiceTest'
+            }
+        }
         stage('Package') {
             steps {
                 bat 'mvn -B clean package -DskipTests'
