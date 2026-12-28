@@ -8,6 +8,7 @@ import repo.DeliveryRepo;
 import repo.InMemoryDeliveryRepo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import config.ApplicationConfig;
 import service.DeliveryService;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -92,5 +93,36 @@ public class DeliveryServiceTest {
         assertThrows(IllegalArgumentException.class, () -> {
             deliveryService.createDelivery("   ", pkg, customer);
         });
+    }
+
+    @Test
+    void testEnvironmentConfigurationControlsCourierLimitAndDeliveryCost() {
+        verifyEnvironment("config/dev.properties", "dev", 2, 5.0);
+        verifyEnvironment("config/test.properties", "test", 1, 8.0);
+    }
+
+    private void verifyEnvironment(String configPath, String environment,
+                                   int maxOrdersPerCourier, double baseDeliveryCost) {
+        ApplicationConfig config = ApplicationConfig.loadFrom(configPath);
+        assertEquals(environment, config.getEnvironment());
+        assertEquals(maxOrdersPerCourier, config.getMaxOrdersPerCourier());
+        assertEquals(baseDeliveryCost, config.getBaseDeliveryCost(), 0.00001);
+
+        DeliveryService configuredService = new DeliveryService(new InMemoryDeliveryRepo(), config);
+        Package pkg = new Package("P-config", "Test package", 2.0);
+        Customer customer = new Customer("C-config", "Test customer", "Test address");
+        Courier courier = new Courier("CR-config", "Test courier");
+
+        for (int i = 0; i < maxOrdersPerCourier; i++) {
+            String deliveryId = "D-config-" + i;
+            configuredService.createDelivery(deliveryId, pkg, customer);
+            configuredService.assignCourier(deliveryId, courier);
+        }
+
+        configuredService.createDelivery("D-config-over-limit", pkg, customer);
+        assertThrows(IllegalStateException.class,
+                () -> configuredService.assignCourier("D-config-over-limit", courier));
+        assertEquals(baseDeliveryCost + 1.0,
+                configuredService.calculateDeliveryCost("D-config-0"), 0.00001);
     }
 }
