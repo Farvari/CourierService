@@ -35,8 +35,8 @@ public class DeliveryTestingTest {
         Package pkg = new Package("P-null", "Package", 1.0);
         Customer customer = new Customer("C-null", "Customer", "Address");
         Delivery delivery = deliveryService.createDelivery("D-null-courier", pkg, customer);
-
-        assertThrows(IllegalStateException.class,
+        // argument на state поменять
+        assertThrows(IllegalArgumentException.class,
                 () -> deliveryService.assignCourier(delivery.getId(), null));
         assertNull(delivery.getCourier());
         assertEquals(DeliveryStatus.CREATED, delivery.getStatus());
