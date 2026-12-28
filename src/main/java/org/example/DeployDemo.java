@@ -19,16 +19,16 @@ public class DeployDemo {
         try {
             runScenario();
         } catch (IllegalStateException e) {
-            System.out.println("ОШИБКА КОНФИГУРАЦИИ/ЗАПУСКА: " + e.getMessage());
+            System.out.println("Config error: " + e.getMessage());
             System.exit(1);
         }
     }
 
     private static void runScenario() {
         ApplicationConfig config = ApplicationConfig.load();
-        System.out.println("=== Окружение: " + config.getEnvironment()
-                + " | лимит заказов на курьера: " + config.getMaxOrdersPerCourier()
-                + " | базовая стоимость доставки: " + config.getBaseDeliveryCost() + " ===");
+        System.out.println("ENV: " + config.getEnvironment()
+                + " ORDER LIMIT: " + config.getMaxOrdersPerCourier()
+                + " BASE COST: " + config.getBaseDeliveryCost());
 
         DeliveryRepo repo = new InMemoryDeliveryRepo();
         DeliveryService service = new DeliveryService(repo, config);
@@ -38,20 +38,18 @@ public class DeployDemo {
         Courier courier = new Courier("CR-303", "Дмитрий");
         Courier secondCourier = new Courier("CR-404", "Анна");
 
-        // 1. Создаем заказы и рассчитываем стоимость доставки по базовой ставке из конфигурации
         Delivery first = service.createDelivery("DEL-001", pkg, customer);
         double cost = service.calculateDeliveryCost(first.getId());
-        System.out.println("Стоимость доставки DEL-001: " + cost
-                + " (базовая " + config.getBaseDeliveryCost() + " + вес " + pkg.getWeightKg() + " кг)");
+        System.out.println("Delivery cost for DEL-001: " + cost
+                + " (base cost " + config.getBaseDeliveryCost() + " + weight " + pkg.getWeightKg() + " kg)");
 
-        // 2. Назначаем заказы курьеру ровно до лимита из конфигурации
         int limit = config.getMaxOrdersPerCourier();
         for (int i = 1; i <= limit; i++) {
             String id = "DEL-10" + i;
             service.createDelivery(id, pkg, customer);
             service.assignCourier(id, courier);
-            System.out.println("Заказ " + id + " назначен курьеру " + courier.getName()
-                    + " (" + i + " из " + limit + ")");
+            System.out.println("Order " + id + " assigned to courier " + courier.getName()
+                    + " (" + i + " of " + limit + ")");
         }
 
         // 3. Следующий заказ сверх лимита должен быть отклонен
@@ -62,23 +60,19 @@ public class DeployDemo {
             service.assignCourier(overId, courier);
         } catch (IllegalStateException e) {
             rejected = true;
-            System.out.println("ОТКАЗ (ожидаемо): " + e.getMessage());
+            System.out.println("REJECTED: " + e.getMessage());
         }
         if (!rejected) {
-            System.out.println("FAIL: лимит заказов на курьера не сработал");
+            System.out.println("FAIL: order limiter is not working");
             System.exit(1);
         }
 
         // 4. Переназначаем заказ второму курьеру - его лимит еще не исчерпан
         service.assignCourier(overId, secondCourier);
-        System.out.println("Заказ " + overId + " переназначен курьеру " + secondCourier.getName());
+        System.out.println("Order " + overId + " reassigned to courier " + secondCourier.getName());
 
         // 5. Освобождаем заказ и проверяем смену статуса (завершение/отмена)
         service.changeStatus("DEL-10" + limit, DeliveryStatus.CANCELLED);
-        System.out.println("Заказ DEL-10" + limit + " отменен, лимит курьера освобожден");
-
-        System.out.println("DEMO RESULT: OK (environment=" + config.getEnvironment()
-                + ", maxOrdersPerCourier=" + limit
-                + ", baseDeliveryCost=" + config.getBaseDeliveryCost() + ")");
+        System.out.println("Order DEL-10" + limit + " canceled");
     }
 }
