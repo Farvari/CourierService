@@ -9,11 +9,6 @@ import repo.DeliveryRepo;
 import repo.InMemoryDeliveryRepo;
 import service.DeliveryService;
 
-/**
- * Демонстрационный сценарий для развернутого JAR (ЛР №8, вариант 10 - служба доставки).
- * Завершается самостоятельно: код 0 - сценарий выполнен и поведение соответствует конфигурации,
- * код 1 - конфигурация некорректна или поведение не соответствует ожидаемому (этап Run and Verify упадет).
- */
 public class DeployDemo {
     public static void main(String[] args) {
         try {

@@ -108,8 +108,9 @@ pipeline {
                         script: 'java -Dapp.config="%DEPLOY_DIR%\\config\\%ENVIRONMENT%.properties" -jar "%DEPLOY_DIR%\\application.jar"'
                     ).trim()
                     echo output
-                    if (!output.contains('DEMO RESULT: OK')
-                            || !output.contains("environment=${params.ENVIRONMENT}")) {
+                    if (!output.contains("ENV: ${params.ENVIRONMENT}")
+                            || !output.contains('REJECTED:')
+                            || !output.contains('Order DEL-OVER reassigned to courier')) {
                         error "Smoke test did not confirm the selected environment: ${params.ENVIRONMENT}"
                     }
                 }
