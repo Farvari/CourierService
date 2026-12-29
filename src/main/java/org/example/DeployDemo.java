@@ -11,7 +11,7 @@ import service.DeliveryService;
 
 public class DeployDemo {
     public static void main(String[] args) {
-        // System.exit(1);
+        System.exit(1);
         try {
             runScenario();
         } catch (IllegalStateException e) {
